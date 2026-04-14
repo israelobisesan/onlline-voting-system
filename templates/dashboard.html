@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Voting Dashboard - Secure Voting System</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <script src="{{ url_for('static', filename='js/no_cache.js') }}"></script>
+    <style>
+      .position-section {
+        background-color: #f8f9fa;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        border: 2px solid var(--border-color);
+      }
+      
+      .position-title {
+        color: var(--primary-color);
+        font-size: 1.5rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 3px solid var(--primary-color);
+      }
+      
+      .candidate-radio-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        background-color: white;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        border: 2px solid var(--border-color);
+        transition: all 0.3s;
+        cursor: pointer;
+      }
+      
+      .candidate-radio-item:hover {
+        border-color: var(--primary-color);
+        background-color: #f0f7ff;
+      }
+      
+      .candidate-radio-item input[type="radio"] {
+        width: 20px;
+        height: 20px;
+        margin-right: 15px;
+        cursor: pointer;
+      }
+      
+      .candidate-radio-item label {
+        font-size: 1.1rem;
+        color: var(--text-color);
+        cursor: pointer;
+        flex-grow: 1;
+        margin: 0;
+      }
+      
+      .candidate-radio-item input[type="radio"]:checked + label {
+        color: var(--primary-color);
+        font-weight: 600;
+      }
+      
+      .submit-all-button {
+        background: linear-gradient(135deg, #5cb85c 0%, #4CAF50 100%);
+        color: white;
+        padding: 1.2rem 3rem;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        margin-top: 2rem;
+        width: 100%;
+      }
+      
+      .submit-all-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+      }
+      
+      .submit-all-button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+      
+      .validation-message {
+        color: #d9534f;
+        background-color: rgba(217, 83, 79, 0.1);
+        border: 1px solid #d9534f;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        display: none;
+      }
+      
+      .instruction-box {
+        background-color: #e3f2fd;
+        border-left: 4px solid var(--primary-color);
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+      }
+      
+      .instruction-box p {
+        margin: 0.5rem 0;
+        color: var(--text-color);
+      }
+      
+      .instruction-box strong {
+        color: var(--primary-color);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <div class="dashboard-header">
+        <div>
+          <h1>Voting Dashboard</h1>
+          <p class="user-info">
+            Welcome, {{ user_fullname }}! ({{ user_matric_no }})
+          </p>
+        </div>
+        <p><a href="{{ url_for('logout') }}" class="logout-link">Logout</a></p>
+      </div>
+
+      {% if user_has_voted %}
+      <div class="already-voted-message">
+        <p>You have already cast your vote. Thank you!</p>
+      </div>
+      <p><a href="{{ url_for('show_results') }}" class="vote-button" style="text-decoration: none;">View Live Results</a></p>
+      
+      {% else %}
+      
+      <div class="instruction-box">
+        <p><strong>📋 Voting Instructions:</strong></p>
+        <p>1. Select <strong>ONE candidate</strong> for each position below</p>
+        <p>2. Review your selections carefully</p>
+        <p>3. Click "Submit All Votes" when ready</p>
+        <p>⚠️ You can only vote once!</p>
+      </div>
+
+      <div id="validation-message" class="validation-message"></div>
+
+      <form id="votingForm" action="{{ url_for('submit_votes') }}" method="post" onsubmit="return validateVotes()">
+        
+        {% for position, candidates in candidates_by_position.items() %}
+        <div class="position-section">
+          <h2 class="position-title">{{ position }}</h2>
+          
+          {% for candidate in candidates %}
+          <div class="candidate-radio-item">
+            <input 
+              type="radio" 
+              id="candidate_{{ candidate.id }}" 
+              name="vote_{{ position }}" 
+              value="{{ candidate.id }}"
+              required
+            />
+            <label for="candidate_{{ candidate.id }}">
+              {{ candidate.fullname }}
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="submit-all-button">
+          🗳️ Submit All Votes
+        </button>
+      </form>
+      {% endif %}
+    </div>
+
+    <script>
+      function validateVotes() {
+        const form = document.getElementById('votingForm');
+        const positions = form.querySelectorAll('.position-section');
+        const validationMessage = document.getElementById('validation-message');
+        let allSelected = true;
+        let missingPositions = [];
+
+        positions.forEach(section => {
+          const positionTitle = section.querySelector('.position-title').textContent;
+          const radios = section.querySelectorAll('input[type="radio"]');
+          const checked = Array.from(radios).some(radio => radio.checked);
+          
+          if (!checked) {
+            allSelected = false;
+            missingPositions.push(positionTitle);
+          }
+        });
+
+        if (!allSelected) {
+          validationMessage.textContent = `Please select a candidate for: ${missingPositions.join(', ')}`;
+          validationMessage.style.display = 'block';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return false;
+        }
+
+        // Confirm before submission
+        return confirm('Are you sure you want to submit your votes? You cannot change them after submission.');
+      }
+
+      // Hide validation message when user makes a selection
+      document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          document.getElementById('validation-message').style.display = 'none';
+        });
+      });
+    </script>
+  </body>
+</html>

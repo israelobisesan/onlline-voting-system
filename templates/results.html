@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voting Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .position-results {
+            background-color: #f8f9fa;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border: 2px solid var(--border-color);
+        }
+        
+        .position-results-title {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        
+        .winner-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #333;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .candidate-result {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .candidate-result:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .candidate-result.winner {
+            border-left-color: #FFD700;
+            background-color: #fffef0;
+        }
+        
+        .candidate-name {
+            font-size: 1.1rem;
+            color: var(--text-color);
+            font-weight: 500;
+        }
+        
+        .vote-count {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 1.2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .candidate-result {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .vote-count {
+                margin-top: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="dashboard-header">
+            <div>
+                <h1>📊 Election Results</h1>
+                <p class="user-info">Live election results by position</p>
+            </div>
+            <p><a href="{{ url_for('dashboard') }}" class="logout-link">Back to Dashboard</a></p>
+        </div>
+
+        {% for position, candidates in results_by_position.items() %}
+        <div class="position-results">
+            <h2 class="position-results-title">{{ position }}</h2>
+            
+            {% for candidate in candidates %}
+            {% if loop.first and candidate.vote_count > 0 %}
+            <div class="candidate-result winner">
+                <span class="candidate-name">
+                    {{ candidate.fullname }}
+                    <span class="winner-badge">🏆 LEADING</span>
+                </span>
+                <span class="vote-count">{{ candidate.vote_count }} votes</span>
+            </div>
+            {% elif loop.first %}
+            <div class="candidate-result winner">
+                <span class="candidate-name">{{ candidate.fullname }}</span>
+                <span class="vote-count">{{ candidate.vote_count }} votes</span>
+            </div>
+            {% else %}
+            <div class="candidate-result">
+                <span class="candidate-name">{{ candidate.fullname }}</span>
+                <span class="vote-count">{{ candidate.vote_count }} votes</span>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endfor %}
+        
+        <p class="note">Results are updated in real-time as votes are cast.</p>
+    </div>
+</body>
+</html>
